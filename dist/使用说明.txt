@@ -1,0 +1,40 @@
+Novatek-AI-ISPTool v1.0.0 — 30 秒使用说明
+================================================
+
+免 Python、免 Node.js、免 MCP！解压即用。
+覆盖 ISP 直方图 + AE 17 项 + AWB 15 项 + AF 12 项 + IQ 24 项全部实用在线调参模块。
+
+一、准备工作
+1. 把本文件夹解压到电脑任意位置（例如 D:\Novatek-AI-ISPTool\ ）。
+2. 本目录已自带静态版 ffmpeg.exe（GPL v3，来自 www.gyan.dev 的 9.1-essentials_build），无需另行下载或配置 PATH；Novatek-AI-ISPTool.exe 会自动优先调用同目录下的 ffmpeg.exe。
+3. 确保 NT98533 开发板已上电、网络可达，且板端已运行 533isp_demon_uclibc（默认端口 8888）。
+
+二、直接复制给 Codex / WorkBuddy 的提示词模板
+
+【模板 1：通用优化画质（推荐：RTSP 主通道）】
+------------------------------------------------
+D:\Novatek-AI-ISPTool\Novatek-AI-ISPTool.exe 是 Novatek NT98533 的 ISP 调试工具。
+请先运行 `Novatek-AI-ISPTool.exe check-env` 并阅读同目录 AI_GUIDE.md 与 PARAMS_REFERENCE.md（含全部 69 个模块的参数含义、取值范围与调参方向）。
+设备 IP 是 192.168.1.100，RTSP 是 rtsp://admin:密码@192.168.1.100:554/live/main（子码流为 /live/sub；若密码含 @ 等特殊字符请 URL 编码，如 %40）。
+请先探测设备并备份基准参数，然后边抓图边帮我把画面调得更通透、干净、清晰一些，每一步用 compare 对比前后效果，最后给我汇报参数改动和对比图路径。
+------------------------------------------------
+
+【模板 2：调完顺便导出 .cfg】
+------------------------------------------------
+D:\Novatek-AI-ISPTool\Novatek-AI-ISPTool.exe 是 NT98533 ISP 调试工具（先读同目录 AI_GUIDE.md 与 PARAMS_REFERENCE.md）。
+设备 IP 是 192.168.1.100，RTSP 是 rtsp://admin:密码@192.168.1.100:554/live/main，参考配置是 D:\cfg\isp_xxx.cfg。
+现在画面有点偏灰、暗部彩噪多，请边看图边调优（需要测 3DNR 拖影或 AE 闪烁可用 --burst 5 连拍），满意后导出为 D:\cfg\isp_xxx_tuned.cfg 并输出 diff-cfg 差异清单。
+------------------------------------------------
+
+【模板 3：本机没放 ffmpeg 时（备选网页端 HTTP 抓图）】
+------------------------------------------------
+D:\Novatek-AI-ISPTool\Novatek-AI-ISPTool.exe 是 NT98533 ISP 调试工具（先读同目录 AI_GUIDE.md 与 PARAMS_REFERENCE.md）。
+设备 IP 是 192.168.1.100，网页端账号 admin，密码 <你的密码>。
+抓图请传 --ip 192.168.1.100 --web-user admin --web-pass <你的密码>，帮我边看画面边优化。
+（注：部分机型/4K 固件关闭了网页抓图接口或返回 403，优先使用 RTSP。）
+------------------------------------------------
+
+三、人工需要配合的事项
+- 设备上电、确保 533isp_demon_uclibc 在运行、对准测试场景或灯箱。
+- 物理标定项（镜头暗角 ECS/VIG、坏点 DPC、24 色卡 CCM 拟合）仍在实验室完成。
+- 调完 3DNR / AE 后，建议肉眼看实时视频复核动态拖影与光照突变过渡。

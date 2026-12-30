@@ -1,0 +1,19 @@
+# Rust build output
+/target/
+
+# Local release zips (upload via GitHub Releases instead)
+/*.zip
+
+# Compiled binaries and bundled ffmpeg (distributed via GitHub Releases)
+/dist/Novatek-AI-ISPTool.exe
+/dist/Novatek-AI-ISPTool-linux-*
+/dist/Novatek-AI-ISPTool-macos-*
+/dist/ffmpeg.exe
+/dist/ffmpeg-LICENSE.txt
+
+# Temp & tuning artifacts
+*.png
+baseline*.json
+tuned*.cfg
+.DS_Store
+Thumbs.db

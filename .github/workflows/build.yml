@@ -1,0 +1,76 @@
+name: Build and Release Novatek-AI-ISPTool
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-zip:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: cargo test --locked
+      - run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Package Windows bundle with ffmpeg.exe
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $pkg = "Novatek-AI-ISPTool-v$ver"
+          New-Item -ItemType Directory -Force -Path "stage/$pkg" | Out-Null
+          Copy-Item "target/x86_64-pc-windows-msvc/release/Novatek-AI-ISPTool.exe" "stage/$pkg/"
+          Copy-Item "dist/AI_GUIDE.md", "dist/PARAMS_REFERENCE.md", "dist/使用说明.txt" "stage/$pkg/"
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "ffmpeg.zip"
+          Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_extract"
+          $ffRoot = Get-ChildItem -Path "ffmpeg_extract" -Directory | Select-Object -First 1
+          Copy-Item "$($ffRoot.FullName)/bin/ffmpeg.exe" "stage/$pkg/ffmpeg.exe"
+          Copy-Item "$($ffRoot.FullName)/LICENSE" "stage/$pkg/ffmpeg-LICENSE.txt"
+          Compress-Archive -Path "stage/$pkg" -DestinationPath "$pkg.zip" -Force
+          echo "WIN_ZIP=$pkg.zip" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Novatek-AI-ISPTool-windows-zip
+          path: ${{ env.WIN_ZIP }}
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: ${{ env.WIN_ZIP }}
+
+  build-unix:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bin: Novatek-AI-ISPTool-linux-x64
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bin: Novatek-AI-ISPTool-macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo test --locked
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Stage artifact
+        shell: bash
+        run: |
+          mkdir -p out
+          cp "target/${{ matrix.target }}/release/Novatek-AI-ISPTool" "out/${{ matrix.bin }}"
+          cp dist/AI_GUIDE.md dist/PARAMS_REFERENCE.md dist/使用说明.txt out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.bin }}
+          path: out/
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: out/${{ matrix.bin }}
